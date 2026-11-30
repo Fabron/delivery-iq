@@ -276,3 +276,49 @@ would require representative training data,
 additional security controls, model monitoring,
 distribution-shift evaluation, capacity testing
 and operational validation.
+
+## Kubernetes Deployment
+
+DeliveryIQ runs in a local Kind Kubernetes cluster.
+
+Infrastructure features:
+
+- Kubernetes Deployment and ClusterIP Service
+- CPU and memory requests and limits
+- Startup, readiness and liveness probes
+- Automatic replacement of deleted Pods
+- Metrics Server resource monitoring
+- CPU-based Horizontal Pod Autoscaler
+- Minimum 2 and maximum 4 inference replicas
+- Target CPU utilization of 70%
+
+Automatic scaling from 2 to 4 replicas and
+back to 2 replicas was observed in a local
+autoscaling experiment.
+
+## Concurrent Load Testing
+
+Locust runs inside the Kubernetes cluster and
+sends randomized prediction requests through
+the Kubernetes Service.
+
+| Metric | 10 Users | 50 Users |
+|---|---:|---:|
+| Requests processed | 16,092 | 145,047 |
+| Observed current RPS | 278.1 | 825.6 |
+| P50 latency (ms) | 4 | 26 |
+| P95 latency (ms) | 9 | 62 |
+| P99 latency (ms) | 18 | 81 |
+| Mean latency (ms) | 4.85 | 29.76 |
+| Failed requests | 0 | 0 |
+
+The heavy-load test demonstrated approximately
+800-850 requests per second during its steady
+portion, with zero recorded request failures.
+
+These results represent local synthetic load
+tests, not production capacity guarantees.
+
+The independent contribution of autoscaling
+to throughput has not yet been isolated.
+
