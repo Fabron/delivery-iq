@@ -1,0 +1,4 @@
+Environment,Requests/sec,P50 (ms),P95 (ms),P99 (ms),Max (ms),Inference P95 (ms),Error rate (%),Predictions
+Local Python,418.65,2.087,3.003,5.353,73.613,1.532,0.0,[35.3]
+Docker Original,236.27,3.927,6.052,10.934,19.732,2.278,0.0,[35.3]
+Docker Optimized,255.21,3.694,4.522,6.863,61.647,1.795,0.0,[35.3]
