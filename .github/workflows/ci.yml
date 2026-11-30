@@ -1,0 +1,104 @@
+name: DeliveryIQ CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-train-test-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip check
+
+      - name: Generate synthetic data
+        run: python -m src.data.simulator
+
+      - name: Validate dataset
+        run: python -m src.data.validation
+
+      - name: Train and evaluate model
+        run: python -m src.models.train
+
+      - name: Run automated tests
+        run: python -m pytest tests/ -v
+
+      - name: Build inference container
+        run: docker build -t delivery-iq:ci .
+
+      - name: Start inference container
+        run: |
+          docker run -d \
+            --name delivery-iq-ci \
+            -p 127.0.0.1:8000:8000 \
+            delivery-iq:ci
+
+      - name: Verify readiness
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/ready; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Smoke test model inference
+        run: |
+          python - <<'PY'
+          import httpx
+
+          payload = {
+              "hour_of_day": 18,
+              "day_of_week": 4,
+              "order_demand": 140,
+              "available_couriers": 55,
+              "traffic_index": 1.25,
+              "estimated_prep_minutes": 15,
+              "estimated_collect_distance_km": 2.5,
+              "delivery_distance_km": 4.5
+          }
+
+          response = httpx.post(
+              "http://127.0.0.1:8000/predict",
+              json=payload,
+              timeout=10
+          )
+
+          response.raise_for_status()
+          result = response.json()
+
+          assert result["predicted_eta_minutes"] > 0
+          assert result["model_name"]
+          assert result["model_version"]
+
+          print(result)
+          PY
+
+      - name: Show container logs
+        if: always()
+        run: docker logs delivery-iq-ci || true
+
+      - name: Clean up container
+        if: always()
+        run: docker rm -f delivery-iq-ci || true
