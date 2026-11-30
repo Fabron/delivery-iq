@@ -1,5 +1,5 @@
 **
-!requirements.txt
+!requirements-serving.txt
 !src/
 !src/**
 !artifacts/
