@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeliveryIQ | Marketplace Intelligence</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script src="/static/dashboard.js" defer></script>
+</head>
+
+<body>
+<main class="container">
+
+  <header>
+    <div>
+      <div class="eyebrow">MACHINE LEARNING ENGINEERING</div>
+      <h1>Delivery<span>IQ</span></h1>
+      <p>Marketplace Intelligence & ETA Simulation</p>
+    </div>
+    <div>
+      <span id="health" class="status">Connecting...</span>
+      <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+    </div>
+  </header>
+
+  <div class="notice">
+    Interactive ML demonstration trained on synthetic logistics data.
+    Not a production delivery forecasting system.
+  </div>
+
+  <section class="metrics">
+    <article class="card">
+      <label>Predicted delivery ETA</label>
+      <div class="big-number accent" id="eta">--</div>
+      <small>Minutes · Live model prediction</small>
+    </article>
+
+    <article class="card">
+      <label>Supply pressure</label>
+      <div class="big-number" id="pressure">--</div>
+      <small>Orders per available courier</small>
+    </article>
+
+    <article class="card">
+      <label>Inference latency</label>
+      <div class="big-number" id="latency">--</div>
+      <small>Milliseconds · Latest request</small>
+    </article>
+
+    <article class="card">
+      <label>Model version</label>
+      <div class="big-number" id="version">--</div>
+      <small id="model-name">Loading model</small>
+    </article>
+  </section>
+
+  <div class="workspace">
+
+    <section class="card">
+      <h2>Marketplace conditions</h2>
+      <p class="muted">Configure a delivery scenario.</p>
+
+      <div class="presets">
+        <button data-preset="offpeak">Off-peak</button>
+        <button data-preset="dinner">Dinner rush</button>
+        <button data-preset="shortage">Supply shortage</button>
+        <button data-preset="traffic">Heavy traffic</button>
+      </div>
+
+      <div id="controls"></div>
+
+      <button class="primary" id="predict">
+        Run prediction
+      </button>
+
+      <button id="baseline">
+        Save as baseline
+      </button>
+
+      <p id="message" role="status"></p>
+    </section>
+
+    <div class="right-column">
+
+      <section class="card">
+        <h2>Scenario comparison</h2>
+        <p class="muted">
+          Compare the current prediction against a saved scenario.
+        </p>
+
+        <div class="comparison">
+          <div>
+            <label>Baseline ETA</label>
+            <strong id="baseline-eta">--</strong>
+          </div>
+          <div>
+            <label>Current ETA</label>
+            <strong id="current-eta">--</strong>
+          </div>
+          <div>
+            <label>Difference</label>
+            <strong id="difference">--</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Model sensitivity analysis</h2>
+        <p class="muted">
+          Change one input while holding all others constant.
+        </p>
+
+        <select id="sensitivity-feature">
+          <option value="available_couriers">Courier supply</option>
+          <option value="order_demand">Order demand</option>
+          <option value="traffic_index">Traffic intensity</option>
+          <option value="estimated_prep_minutes">Preparation time</option>
+          <option value="delivery_distance_km">Delivery distance</option>
+        </select>
+
+        <button id="sensitivity">
+          Generate curve
+        </button>
+
+        <svg id="chart" viewBox="0 0 600 300"
+             role="img" aria-label="Model sensitivity chart">
+        </svg>
+
+        <p id="chart-note" class="muted">
+          Generate a curve using live model predictions.
+        </p>
+
+        <small>
+          Model sensitivity describes predictive associations,
+          not causal effects.
+        </small>
+      </section>
+
+      <section class="card">
+        <h2>Model evaluation</h2>
+        <p class="muted">Held-out synthetic test dataset</p>
+
+        <div class="comparison">
+          <div>
+            <label>MAE</label>
+            <strong id="mae">--</strong>
+          </div>
+          <div>
+            <label>RMSE</label>
+            <strong id="rmse">--</strong>
+          </div>
+          <div>
+            <label>R²</label>
+            <strong id="r2">--</strong>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Engineering performance</h2>
+    <p class="muted">
+      Historical measurements from local development and load testing.
+      These are not live infrastructure metrics.
+    </p>
+
+    <div class="engineering">
+      <div>
+        <strong>825.6</strong>
+        <label>Observed current requests/sec</label>
+      </div>
+      <div>
+        <strong>62 ms</strong>
+        <label>Heavy-load P95 latency</label>
+      </div>
+      <div>
+        <strong>145,047</strong>
+        <label>Heavy-load requests</label>
+      </div>
+      <div>
+        <strong>0</strong>
+        <label>Recorded request failures</label>
+      </div>
+      <div>
+        <strong>70.41%</strong>
+        <label>Docker image size reduction</label>
+      </div>
+      <div>
+        <strong>2 → 4 → 2</strong>
+        <label>Observed autoscaling</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>System architecture</h2>
+    <div class="pipeline">
+      <div>Synthetic Data</div><span>→</span>
+      <div>Feature Engineering</div><span>→</span>
+      <div>XGBoost</div><span>→</span>
+      <div>FastAPI</div><span>→</span>
+      <div>Docker</div><span>→</span>
+      <div>Kubernetes</div><span>→</span>
+      <div>Helm + HPA</div>
+    </div>
+  </section>
+
+  <footer>
+    DeliveryIQ · Independent ML engineering portfolio project
+    · Synthetic data
+  </footer>
+
+</main>
+</body>
+</html>

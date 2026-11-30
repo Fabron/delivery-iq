@@ -159,3 +159,25 @@ def predict(
             status_code=500,
             detail="Prediction failed"
         )
+
+
+# Interactive frontend
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+app.mount(
+    "/static",
+    StaticFiles(directory=str(STATIC_DIR)),
+    name="static"
+)
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard():
+    return FileResponse(
+        STATIC_DIR / "dashboard.html",
+        media_type="text/html"
+    )
