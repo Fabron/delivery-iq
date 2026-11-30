@@ -1,0 +1,161 @@
+import logging
+import os
+import time
+import uuid
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+
+from src.api.schemas import (
+    PredictionRequest,
+    PredictionResponse
+)
+
+from src.models.predict import ETAPredictor
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+
+MODEL_PATH = os.getenv(
+    "MODEL_PATH",
+    "artifacts/eta_model.joblib"
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    logger.info("Starting DeliveryIQ")
+
+    app.state.predictor = None
+
+    try:
+        app.state.predictor = ETAPredictor(
+            MODEL_PATH
+        )
+
+        logger.info("Model loaded successfully")
+
+    except Exception:
+        logger.exception("Model loading failed")
+
+    yield
+
+    app.state.predictor = None
+
+    logger.info("Stopping DeliveryIQ")
+
+
+app = FastAPI(
+    title="DeliveryIQ",
+    description="ML-powered delivery ETA service",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+
+@app.get("/")
+def root():
+
+    return {
+        "service": "DeliveryIQ",
+        "version": "1.0.0",
+        "documentation": "/docs"
+    }
+
+
+@app.get("/health")
+def health():
+
+    return {"status": "healthy"}
+
+
+@app.get("/ready")
+def readiness(request: Request):
+
+    if request.app.state.predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Model not ready"
+        )
+
+    return {"status": "ready"}
+
+
+@app.get("/model/info")
+def model_info(request: Request):
+
+    predictor = request.app.state.predictor
+
+    if predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Model unavailable"
+        )
+
+    return predictor.info()
+
+
+@app.post(
+    "/predict",
+    response_model=PredictionResponse
+)
+def predict(
+    payload: PredictionRequest,
+    request: Request
+):
+
+    predictor = request.app.state.predictor
+
+    if predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Model unavailable"
+        )
+
+    request_id = str(uuid.uuid4())
+
+    start = time.perf_counter()
+
+    try:
+
+        eta = predictor.predict(
+            payload.model_dump()
+        )
+
+        elapsed_ms = (
+            time.perf_counter() - start
+        ) * 1000
+
+        logger.info(
+            "prediction_completed "
+            "request_id=%s latency_ms=%.2f",
+            request_id,
+            elapsed_ms
+        )
+
+        return PredictionResponse(
+            predicted_eta_minutes=eta,
+            model_name=predictor.model_name,
+            model_version=predictor.model_version,
+            inference_time_ms=round(elapsed_ms, 3),
+            request_id=request_id
+        )
+
+    except Exception:
+
+        logger.exception(
+            "Prediction failed: %s",
+            request_id
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Prediction failed"
+        )

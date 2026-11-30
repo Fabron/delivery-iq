@@ -1,0 +1,25 @@
+simulation:
+  n_orders: 100000
+  random_seed: 42
+  n_zones: 20
+  start_date: "2025-01-01"
+  n_days: 90
+
+marketplace:
+  base_hourly_demand: 80
+  base_available_couriers: 55
+  peak_demand_multiplier: 1.8
+
+restaurant:
+  min_prep_minutes: 5
+  max_prep_minutes: 45
+  average_prep_minutes: 15
+
+delivery:
+  min_distance_km: 0.5
+  max_distance_km: 15
+  average_speed_kmh: 22
+  average_handoff_minutes: 2
+
+output:
+  path: "data/raw/deliveries.parquet"
