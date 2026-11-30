@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!src/
+!src/**
+!artifacts/
+!artifacts/eta_model.joblib
+
+**/__pycache__/
+**/*.pyc
