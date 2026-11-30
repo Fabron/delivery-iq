@@ -1,0 +1,26 @@
+{
+  "url": "http://127.0.0.1:8000",
+  "total_requests": 500,
+  "successful_requests": 500,
+  "errors": 0,
+  "error_rate": 0.0,
+  "duration_seconds": 1.344,
+  "successful_requests_per_second": 371.89,
+  "end_to_end_latency_ms": {
+    "mean": 2.688,
+    "p50": 2.085,
+    "p95": 3.013,
+    "p99": 4.262,
+    "max": 226.076
+  },
+  "inference_latency_ms": {
+    "mean": 1.669,
+    "p50": 1.135,
+    "p95": 1.626,
+    "p99": 2.351,
+    "max": 224.711
+  },
+  "unique_predictions": [
+    35.3
+  ]
+}
