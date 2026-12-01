@@ -57,6 +57,9 @@ KNOWN_ENDPOINTS = {
     "/ready",
     "/predict",
     "/model/info",
+    "/model/monitoring",
+    "/model/manifest",
+    "/monitoring",
     "/dashboard",
     "/docs",
     "/openapi.json"

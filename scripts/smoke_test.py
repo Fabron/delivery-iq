@@ -83,6 +83,31 @@ def smoke_test(base_url):
 
         print("PASS: Model metadata")
 
+        for path in ["/monitoring", "/static/monitoring.css", "/static/monitoring.js"]:
+            response = client.get(path)
+            response.raise_for_status()
+            if path == "/monitoring":
+                assert "ML Model Monitoring" in response.text
+
+        response = client.get("/model/monitoring")
+        response.raise_for_status()
+        report = response.json()
+        assert report["data_source"] == "synthetic_stress_test"
+        assert set(report["scenarios"]) == {
+            "normal", "courier_shortage", "traffic_disruption",
+            "restaurant_disruption", "combined_disruption"
+        }
+        response = client.get("/model/manifest")
+        response.raise_for_status()
+        manifest = response.json()
+        assert manifest["quality_gate_passed"] is True
+        for key in ("model_name", "model_version"):
+            assert manifest[key] == report[key] == model[key]
+        assert len(manifest["artifact_sha256"]) == 64
+        assert all(c in "0123456789abcdef" for c in manifest["artifact_sha256"])
+        print("PASS: Monitoring and model lineage")
+
+
         response = client.post(
             "/predict",
             json=PAYLOAD

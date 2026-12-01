@@ -1,0 +1,5 @@
+# Security and limitations
+
+This personal synthetic-data demo is not hardened for commercial production. Report suspected vulnerabilities privately through the repository owner's GitHub contact rather than publishing exploit details.
+
+Controls in source: input validation, request-size limit on prediction requests, opt-in process-local sliding-window rate limiting, basic security headers, non-root container, scoped cloud identity federation configuration in deployment workflow, and ignored local credential files. Public cloud inference has no application-level user authentication. Rate limits are not distributed, client identity depends on proxy configuration, and client-rejected requests may consume global quota. No DDoS protection guarantee, independent penetration test, full dependency/container audit or signed artifact verification is claimed. Joblib deserialization requires trusted artifacts. Keep generated credentials, private data and secrets out of Git and Docker contexts. Prometheus metrics should remain local; public demo cloud alerts were intentionally deferred.
