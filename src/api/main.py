@@ -230,3 +230,8 @@ def monitoring_dashboard():
 from src.api.model_registry import router as registry_router
 
 app.include_router(registry_router)
+
+# Interactive model methodology guide
+@app.get("/learn", include_in_schema=False)
+def learning_page():
+    return FileResponse(STATIC_DIR / "learn.html", media_type="text/html")

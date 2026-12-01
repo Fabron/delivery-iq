@@ -72,6 +72,13 @@ def smoke_test(base_url):
 
         print("PASS: Frontend assets")
 
+        for path in ["/learn", "/static/learn.css", "/static/learn.js"]:
+            response = client.get(path)
+            response.raise_for_status()
+            if path == "/learn":
+                assert "How delivery ETA prediction works" in response.text
+        print("PASS: Interactive model guide")
+
         response = client.get("/model/info")
         response.raise_for_status()
 

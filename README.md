@@ -8,6 +8,8 @@ DeliveryIQ is a personal portfolio project that takes synthetic marketplace data
 
 ![CI](https://github.com/Fabron/delivery-iq/actions/workflows/ci.yml/badge.svg)
 
+**[Interactive model methodology guide](https://delivery-iq-ynzuu4jh2a-nn.a.run.app/learn)** — explore the delivery lifecycle, feature engineering, XGBoost, evaluation and model interpretation with interactive charts and sliders. [Source HTML](src/api/static/learn.html).
+
 ## Results at a glance
 
 | Metric | Recorded result |
