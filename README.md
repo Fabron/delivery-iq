@@ -322,3 +322,40 @@ tests, not production capacity guarantees.
 The independent contribution of autoscaling
 to throughput has not yet been isolated.
 
+
+## Live Demo
+
+Dashboard:
+https://delivery-iq-ynzuu4jh2a-nn.a.run.app/dashboard
+
+API documentation:
+https://delivery-iq-ynzuu4jh2a-nn.a.run.app/docs
+
+## Cloud Deployment
+
+DeliveryIQ is deployed to Google Cloud Run in
+northamerica-northeast1.
+
+Cloud infrastructure includes:
+
+- Google Cloud Build
+- Google Artifact Registry
+- Linux AMD64 container runtime
+- Managed autoscaling
+- HTTPS endpoint
+- Startup readiness probe
+
+The model was independently retrained on AMD64
+Linux using the reproducible synthetic training
+pipeline.
+
+Cloud model evaluation:
+
+- MAE: 2.723 minutes
+- RMSE: 3.426 minutes
+- R2: 0.8588
+- Example ETA prediction: 35.45 minutes
+
+These results are based on synthetic data.
+Local load-test results are not Cloud Run
+performance measurements.
