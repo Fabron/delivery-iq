@@ -43,6 +43,12 @@ jobs:
       - name: Generate ML monitoring report
         run: python -m src.monitoring.scenarios --samples 5000
 
+      - name: Enforce model quality gates
+        run: python -m src.models.quality_gate
+
+      - name: Generate model lineage manifest
+        run: python -m src.models.registry
+
       - name: Run automated tests
         run: python -m pytest tests/ -v
 

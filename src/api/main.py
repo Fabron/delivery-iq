@@ -224,3 +224,9 @@ def monitoring_dashboard():
         STATIC_DIR / "monitoring.html",
         media_type="text/html"
     )
+
+
+# Model lineage metadata
+from src.api.model_registry import router as registry_router
+
+app.include_router(registry_router)

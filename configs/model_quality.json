@@ -1,0 +1,7 @@
+{
+  "max_mae": 3.0,
+  "max_rmse": 4.0,
+  "max_p90_error": 7.0,
+  "min_r2": 0.8,
+  "min_heuristic_improvement_pct": 1.0
+}

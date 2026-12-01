@@ -22,6 +22,8 @@ RUN pip install --no-cache-dir -r requirements-serving.txt \
 COPY src/ ./src/
 
 COPY artifacts/eta_model.joblib ./artifacts/eta_model.joblib
+COPY artifacts/model_manifest.json ./artifacts/model_manifest.json
+COPY artifacts/quality_report.json ./artifacts/quality_report.json
 COPY artifacts/monitoring_report.json ./artifacts/monitoring_report.json
 
 RUN useradd --create-home appuser
