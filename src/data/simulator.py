@@ -20,6 +20,16 @@ def simulate_deliveries(config: dict) -> pd.DataFrame:
     restaurant = config["restaurant"]
     delivery = config["delivery"]
 
+    disruptions = config.get("disruptions", {})
+
+    traffic_shift = float(
+        disruptions.get("traffic_shift", 0.0)
+    )
+
+    prep_delay = float(
+        disruptions.get("actual_prep_delay", 0.0)
+    )
+
     n = settings["n_orders"]
 
     rng = np.random.default_rng(
@@ -81,7 +91,7 @@ def simulate_deliveries(config: dict) -> pd.DataFrame:
     supply_pressure = demand / couriers
 
     traffic = np.clip(
-        rng.normal(1.0 + 0.25 * peak, 0.15, n),
+        rng.normal(1.0 + 0.25 * peak + traffic_shift, 0.15, n),
         0.6,
         2.0
     )
@@ -103,7 +113,8 @@ def simulate_deliveries(config: dict) -> pd.DataFrame:
     actual_prep = np.clip(
         estimated_prep
         + rng.normal(0, 3, n)
-        + np.maximum(0, supply_pressure - 1),
+        + np.maximum(0, supply_pressure - 1)
+        + prep_delay,
         1,
         60
     )
