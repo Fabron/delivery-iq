@@ -181,3 +181,9 @@ def dashboard():
         STATIC_DIR / "dashboard.html",
         media_type="text/html"
     )
+
+
+# Application security middleware
+from src.api.security import SecurityMiddleware
+
+app.add_middleware(SecurityMiddleware)
