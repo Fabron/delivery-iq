@@ -23,3 +23,6 @@ secrets/
 mlruns/
 *.tfstate
 *.tfstate.*
+
+# Generated Google Cloud credentials
+gha-creds-*.json
