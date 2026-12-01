@@ -28,6 +28,16 @@ spec:
           ports:
             - containerPort: {{ .Values.containerPort }}
 
+          env:
+
+            - name: METRICS_ENABLED
+
+              value: {{ .Values.metricsEnabled | quote }}
+
+            - name: RATE_LIMIT_ENABLED
+
+              value: "false"
+
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
 

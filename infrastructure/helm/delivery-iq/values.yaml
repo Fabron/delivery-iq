@@ -2,7 +2,7 @@ replicaCount: 2
 
 image:
   repository: delivery-iq
-  tag: "1.3.0"
+  tag: "1.6.0"
   pullPolicy: Never
 
 service:
@@ -25,3 +25,5 @@ autoscaling:
   maxReplicas: 4
   targetCPUUtilizationPercentage: 70
   scaleDownStabilizationSeconds: 60
+
+metricsEnabled: true
