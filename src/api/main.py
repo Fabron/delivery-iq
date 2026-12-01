@@ -14,6 +14,12 @@ from src.api.schemas import (
 
 from src.models.predict import ETAPredictor
 
+from src.api.observability import (
+    ObservabilityMiddleware,
+    record_prediction,
+    metrics_response
+)
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -133,6 +139,11 @@ def predict(
             time.perf_counter() - start
         ) * 1000
 
+        record_prediction(
+            predictor.model_name,
+            elapsed_ms / 1000
+        )
+
         logger.info(
             "prediction_completed "
             "request_id=%s latency_ms=%.2f",
@@ -187,3 +198,15 @@ def dashboard():
 from src.api.security import SecurityMiddleware
 
 app.add_middleware(SecurityMiddleware)
+
+
+# Application observability
+app.add_middleware(ObservabilityMiddleware)
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    if os.getenv("METRICS_ENABLED", "false").lower() != "true":
+        raise HTTPException(status_code=404)
+
+    return metrics_response()
