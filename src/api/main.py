@@ -210,3 +210,17 @@ def metrics():
         raise HTTPException(status_code=404)
 
     return metrics_response()
+
+
+# ML monitoring dashboard
+from src.api.model_monitoring import router as monitoring_router
+
+app.include_router(monitoring_router)
+
+
+@app.get("/monitoring", include_in_schema=False)
+def monitoring_dashboard():
+    return FileResponse(
+        STATIC_DIR / "monitoring.html",
+        media_type="text/html"
+    )

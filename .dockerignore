@@ -10,3 +10,4 @@
 
 # Generated Google Cloud credentials
 gha-creds-*.json
+!artifacts/monitoring_report.json

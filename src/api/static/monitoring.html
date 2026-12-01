@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <title>DeliveryIQ | Model Monitoring</title>
+    <link rel="stylesheet" href="/static/monitoring.css">
+    <script src="/static/monitoring.js" defer></script>
+</head>
+<body>
+    <main>
+        <header>
+            <div>
+                <span class="eyebrow">DELIVERYIQ / MLOPS</span>
+                <h1>ML Model Monitoring</h1>
+                <p>Marketplace stress testing and model robustness</p>
+            </div>
+            <nav>
+                <a href="/dashboard">ETA Dashboard</a>
+                <a href="/docs">API Docs</a>
+            </nav>
+        </header>
+
+        <section class="notice">
+            Synthetic offline stress tests.
+            These results are not live production model metrics.
+        </section>
+
+        <section class="panel">
+            <label for="scenario">Marketplace scenario</label>
+            <select id="scenario"></select>
+            <p id="description"></p>
+            <p id="status" role="status"></p>
+        </section>
+
+        <section class="metrics">
+            <article>
+                <span>Reference MAE</span>
+                <strong id="reference-mae">—</strong>
+            </article>
+            <article>
+                <span>Current MAE</span>
+                <strong id="current-mae">—</strong>
+            </article>
+            <article>
+                <span>MAE change</span>
+                <strong id="mae-change">—</strong>
+            </article>
+            <article>
+                <span>Prediction bias</span>
+                <strong id="bias">—</strong>
+            </article>
+            <article>
+                <span>Prediction PSI</span>
+                <strong id="prediction-psi">—</strong>
+            </article>
+            <article>
+                <span>Actual ETA PSI</span>
+                <strong id="target-psi">—</strong>
+            </article>
+        </section>
+
+        <section class="panel">
+            <h2>Feature drift</h2>
+            <p>
+                PSI thresholds: below 0.10 stable,
+                0.10–0.25 moderate, 0.25+ significant.
+                Thresholds are illustrative heuristics.
+            </p>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Reference mean</th>
+                            <th>Current mean</th>
+                            <th>PSI</th>
+                            <th>KS statistic</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="features"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Scenario performance comparison</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Scenario</th>
+                            <th>MAE</th>
+                            <th>RMSE</th>
+                            <th>Bias</th>
+                            <th>P90 error</th>
+                            <th>Drifted features</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparison"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Interpretation</h2>
+            <p id="interpretation"></p>
+        </section>
+
+        <footer id="metadata"></footer>
+    </main>
+</body>
+</html>

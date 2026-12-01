@@ -48,6 +48,9 @@ jobs:
       - name: Train model
         run: python -m src.models.train
 
+      - name: Generate ML monitoring report
+        run: python -m src.monitoring.scenarios --samples 5000
+
       - name: Run automated tests
         run: python -m pytest tests/ -v
 
