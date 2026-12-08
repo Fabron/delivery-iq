@@ -1,6 +1,6 @@
 # DeliveryIQ
 
-**End-to-end machine learning engineering for food delivery ETA prediction.**
+**End-to-end machine learning engineering end to end workflow for food delivery ETA prediction.**
 
 DeliveryIQ is a personal portfolio project that takes synthetic marketplace data from simulation and model training through a containerized inference API, local Kubernetes scaling, automated cloud releases and offline model robustness evaluation. No proprietary company data is used.
 
