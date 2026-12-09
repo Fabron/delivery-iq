@@ -10,6 +10,8 @@ DeliveryIQ is a personal portfolio project that takes synthetic marketplace data
 
 **[Interactive model methodology guide](https://delivery-iq-ynzuu4jh2a-nn.a.run.app/learn)** — explore the delivery lifecycle, feature engineering, XGBoost, evaluation and model interpretation with interactive charts and sliders. [Source HTML](src/api/static/learn.html).
 
+**[Source code walkthrough](docs/CODE_WALKTHROUGH.md)** — Follow the complete project execution path from synthetic data generation through feature engineering, model training, evaluation, HTTP inference, testing, and CI/CD. Includes entry points, function-level explanations, dependency choices, and troubleshooting tips.
+
 ## Results at a glance
 
 | Metric | Recorded result |
@@ -46,7 +48,7 @@ flowchart TD
     F --> Q[Monitoring dashboard]
 ```
 
-[Architecture and engineering decisions](docs/ARCHITECTURE.md) · [Model card](docs/MODEL_CARD.md) · [Operations runbook](docs/RUNBOOK.md) · [Security](SECURITY.md)
+[Architecture and engineering decisions](docs/ARCHITECTURE.md) · [Model card](docs/MODEL_CARD.md) · [Operations runbook](docs/RUNBOOK.md) · [Security](SECURITY.md) · [Code Walkthrough](docs/CODE_WALKTHROUGH.md)
 
 ## Engineering capabilities
 
