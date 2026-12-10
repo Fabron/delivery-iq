@@ -1,31 +1,31 @@
-# DeliveryIQ — End-to-End Code Walkthrough
+# Walking through the DeliveryIQ code
 
-This guide is a map of the **actual DeliveryIQ codebase**: where execution begins, how synthetic data becomes a trained ETA model, how a request is served, and why the repository separates responsibilities. It is intended for readers who want to clone, run, understand, and extend the project.
+This guide follows the project from generating simulated delivery orders to answering an HTTP prediction request. It also explains where to start if you want to change something or debug a problem.
 
-**Start here:** [README and quick start](../README.md#quick-start) · [Architecture decisions](ARCHITECTURE.md) · [Model card](MODEL_CARD.md) · [Interactive ML methodology guide](https://delivery-iq-ynzuu4jh2a-nn.a.run.app/learn)
+[README and setup](../README.md#run-it-locally) · [Why it is structured this way](ARCHITECTURE.md) · [Model details](MODEL_CARD.md) · [Interactive learning guide](https://delivery-iq-ynzuu4jh2a-nn.a.run.app/learn)
 
-> **Scope:** All training data is simulated. The metrics are measured against the simulator, not real orders. The public API is an educational demonstration, not a production logistics decision system.
+**Before starting:** The data is simulated. The model's accuracy describes how it performs against that simulator, not real customer orders. The public app is a portfolio demonstration.
 
-## 1. The mental model: there is more than one entry point
+## 1. There is more than one entry point
 
-A Python ML project usually has different entry points for *training*, *serving*, *testing*, and *deployment*. In DeliveryIQ:
+An **entry point** is where a particular job begins. A machine learning project can have different starting points for generating data, training a model, answering API requests and deploying code.
 
-| Goal | Run / inspect | Entry point |
-| --- | --- | --- |
-| Generate data | `python -m src.data.simulator` | `src/data/simulator.py` → `main()` |
-| Validate data | `python -m src.data.validation` | `src/data/validation.py` → `if __name__ == "__main__"` |
-| Train model | `python -m src.models.train` | `src/models/train.py` → `main()` |
-| Run robustness scenarios | `python -m src.monitoring.scenarios --samples 5000` | `src/monitoring/scenarios.py` → `main()` |
-| Apply acceptance gates | `python -m src.models.quality_gate` | `src/models/quality_gate.py` → `main()` |
-| Write model lineage | `python -m src.models.registry` | `src/models/registry.py` → `main()` |
-| Start the API | `python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000` | FastAPI `app` in `src/api/main.py` |
-| Run tests | `python -m pytest tests/ -q` | Pytest discovers `test_*` functions |
-| Start the container | `docker run ...` | `Dockerfile` → `CMD` → Uvicorn |
-| Run CI or cloud deployment | GitHub Actions | `.github/workflows/ci.yml` and manual `deploy.yml` |
+| What you want to do | Run or inspect | Entry point |
+|---|---|---|
+| Generate synthetic orders | `python -m src.data.simulator` | `src/data/simulator.py`, `main()` |
+| Validate the dataset | `python -m src.data.validation` | `src/data/validation.py`, main guard |
+| Train and evaluate models | `python -m src.models.train` | `src/models/train.py`, `main()` |
+| Run disruption tests | `python -m src.monitoring.scenarios --samples 5000` | `src/monitoring/scenarios.py`, `main()` |
+| Check model quality | `python -m src.models.quality_gate` | `src/models/quality_gate.py`, `main()` |
+| Record model file details | `python -m src.models.registry` | `src/models/registry.py`, `main()` |
+| Start the web API | `python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000` | FastAPI object `app` in `src/api/main.py` |
+| Test the code | `python -m pytest tests/ -q` | Test functions discovered by pytest |
+| Run the Docker container | `docker run ...` | `Dockerfile`, `CMD` and Uvicorn |
+| Run automated checks or deploy | GitHub Actions | `.github/workflows/ci.yml` and `deploy.yml` |
 
-`python -m src.models.train` executes the module as a program. The familiar `if __name__ == "__main__": main()` block avoids starting training when a different file simply imports a function. In contrast, `src.api.main:app` instructs Uvicorn to import an **object** named `app` from a Python module and serve it.
+When you run `python -m src.models.train`, Python executes that module as a program. Code inside `if __name__ == "__main__":` runs when a file is started directly, not simply imported by another module. With `src.api.main:app`, Uvicorn instead imports the FastAPI **object** named `app` and starts serving requests.
 
-### Complete offline-to-online lifecycle
+## 2. The overall path
 
 ```mermaid
 flowchart TD
@@ -40,45 +40,45 @@ flowchart TD
   M --> R["src/models/registry.py"]
   Q --> R
   R --> L["artifacts/model_manifest.json"]
-  A --> API["src/api/main.py + ETAPredictor"]
+  A --> API["src/api/main.py and ETAPredictor"]
   M --> API
   L --> API
-  API --> UI["/predict · /dashboard · /monitoring · /learn"]
+  API --> UI["/predict, /dashboard, /monitoring, /learn"]
 ```
 
-**Crucial distinction:** every incoming API request **uses** an already-trained model. The API does **not** retrain the model on each request.
+**The key distinction:** Training creates and saves a model. The API loads the saved model and uses it for each request. It doesn't train again when someone asks for an ETA.
 
-## 2. How to read the directory structure
+## 3. Why the folders are separated
 
 ```text
-configs/                   Simulation parameters and model quality thresholds
-src/data/                  Synthetic generation and validation
-src/features/              Shared prediction-time feature contract
-src/models/                Training, predictor, acceptance checks, lineage
-src/monitoring/            Offline scenarios and drift statistics
-src/api/                   HTTP routes, schemas, middleware, static web UI
-src/api/static/            Dashboard and guide HTML/CSS/JavaScript
-tests/                     Automated behavior and regression tests
-artifacts/                 Generated model, manifest and reports (gitignored)
-data/raw/                  Generated Parquet data (gitignored)
-infrastructure/            Local Kind/Kubernetes/Helm/metrics setup
-benchmarks/                Historical performance experiments and test scripts
-scripts/                   HTTP smoke tests
-.github/workflows/         CI and manual Cloud Run deployment
-Dockerfile                 Serving-only container build and startup
-requirements*.txt          Full development vs. smaller serving dependencies
-docs/                      Technical explanations and operational notes
+configs/                   Settings for simulation and model quality
+src/data/                  Generate and validate orders
+src/features/              Build model inputs consistently
+src/models/                Train, predict, check quality and record model details
+src/monitoring/            Run offline disruption and distribution tests
+src/api/                   API routes, schemas, middleware and web pages
+src/api/static/            HTML, CSS and JavaScript for the UI
+tests/                     Automated checks
+artifacts/                 Generated models and reports (not in Git)
+data/raw/                  Generated Parquet data (not in Git)
+infrastructure/            Local Kubernetes and monitoring setup
+benchmarks/                Scripts and historical performance results
+scripts/                   Quick HTTP checks after deployment
+.github/workflows/         Automated testing and deployment
+Dockerfile                 Instructions for building and starting the API image
+requirements*.txt          Full project packages and smaller serving packages
+docs/                      Technical explanations and operating instructions
 ```
 
-The boundaries are intentionally **by responsibility**, not one giant `main.py`. This limits what a change needs to affect and gives tests a clear target. It also makes it easier to see which operations require retraining: e.g., changing a feature definition is not just a frontend change.
+I separated the code **by what each part is responsible for**. That makes it easier to find a problem and change one part without rewriting the rest of the application. It also makes testing more focused. For example, changing a model input requires checking training and serving together; changing the web page's wording should not require retraining.
 
-## 3. Synthetic delivery generation (`src/data/simulator.py`)
+## 4. How the synthetic orders are created
 
-**Start with:** `load_config()` → `simulate_deliveries(config)` → `main()`.
+**Start with:** `src/data/simulator.py`, then follow `load_config()` → `simulate_deliveries(config)` → `main()`.
 
-`load_config()` reads `configs/simulation.yaml` using `yaml.safe_load`. The default config specifies **100,000 orders**, **90 days**, **20 zone IDs** and a **random seed of 42**. NumPy generates demand, supply, distances, traffic and preparation-time variation; pandas handles timestamps, the resulting table, and writing `data/raw/deliveries.parquet`.
+`load_config()` reads `configs/simulation.yaml` using `yaml.safe_load`. The defaults include **100,000 orders, 90 days, 20 zone IDs and a random seed of 42**. NumPy generates variation in demand, courier supply, traffic, preparation and distance. Pandas builds the table and saves it as `data/raw/deliveries.parquet`.
 
-The simulator models the delivery lifecycle using relationships including:
+The simplified delivery process includes calculations such as:
 
 ```python
 supply_pressure = demand / couriers
@@ -87,30 +87,43 @@ pickup_time = np.maximum(actual_prep, courier_arrival)
 actual_eta = pickup_time + deliver_travel + handoff
 ```
 
-**Why `maximum` rather than addition for pickup?** Restaurant preparation and courier approach can overlap. The order cannot be picked up until **both** are ready. Summing those times would wrongly assume fully sequential steps.
+`np.maximum()` is important here. The restaurant may prepare the order while the courier is travelling there. Pickup happens when **both** are ready; adding preparation and arrival time would wrongly assume they happen one after the other.
 
-The generated dataset contains two kinds of columns: information plausibly available at order creation (e.g., demand, estimated prep time) and **realized outcomes** (e.g., actual prep, travel and ETA). That distinction is vital to prevent target leakage.
+The dataset includes values known or estimated when an order is placed **and** values that only become known afterward, such as actual preparation and delivery time. Those actual outcomes are useful labels for training, but must not be given to the model as prediction inputs. That mistake is called **target leakage**.
 
-**Limit:** this is a per-order synthetic approximation, not an evolving shared marketplace where couriers actually move among concurrent orders. `zone_id` is generated, but does not independently drive a sophisticated geography model.
+**Limit:** The simulator handles orders individually rather than simulating a changing marketplace with couriers moving among simultaneous orders. It includes `zone_id`, but does not model sophisticated geography based on that ID.
 
-## 4. Data validation (`src/data/validation.py`)
+## 5. Checking the generated data
 
-`validate_deliveries(df)` checks the schema, nonempty data, missing and duplicate values, numeric finiteness, time bounds, positive supply, nonnegative durations and consistency of derived calculations. For instance, it independently recomputes the expected pickup time and ETA and compares those with the generated columns.
+**File:** `src/data/validation.py`
 
-It returns a dictionary such as `{"passed": True, "rows": 100000, "errors": []}`. The standalone module exits with a failure status when validation fails. **Why it matters:** CI can stop the pipeline before training on malformed data.
+`validate_deliveries(df)` checks that the dataset has the required columns and valid values. It looks for empty or repeated records, missing numbers, impossible timestamps, zero or negative courier supply, invalid durations and inconsistent computed results.
 
-## 5. Feature engineering (`src/features/engineering.py`)
+It also recalculates expected pickup and delivery times to see whether the generated columns agree with those calculations. It returns an object like:
 
-**This is the shared contract between training and inference.** `FEATURE_COLUMNS` sets the nine feature names **and their order**:
+```python
+{"passed": True, "rows": 100000, "errors": []}
+```
 
-| Source input | Derived? | Role |
-| --- | --- | --- |
-| `hour_of_day`, `day_of_week` | No | Time context |
-| `order_demand`, `available_couriers` | No | Marketplace supply and demand |
-| `traffic_index` | No | Traffic factor |
-| `estimated_prep_minutes` | No | Estimate available before fulfillment |
-| `estimated_collect_distance_km`, `delivery_distance_km` | No | Travel distances |
-| `supply_pressure` | **Yes** | Demand divided by available couriers |
+If the data fails validation, the standalone command exits with an error. That lets the automated build stop **before** training on broken data.
+
+## 6. Building the model inputs
+
+**File:** `src/features/engineering.py`
+
+The feature builder turns a row of delivery data into the exact columns the model expects. The nine inputs are:
+
+| Input | Why it matters |
+|---|---|
+| `hour_of_day`, `day_of_week` | Delivery conditions can vary by time and day. |
+| `order_demand`, `available_couriers` | How busy the marketplace is compared with available supply. |
+| `traffic_index` | Approximate effect of traffic. |
+| `estimated_prep_minutes` | How long the restaurant is expected to need. |
+| `estimated_collect_distance_km` | Approximate distance to reach the restaurant. |
+| `delivery_distance_km` | Distance from restaurant to customer. |
+| `supply_pressure` | Demand divided by available couriers; calculated inside the feature builder. |
+
+Simplified implementation:
 
 ```python
 def build_features(df):
@@ -123,82 +136,90 @@ def build_features(df):
     return features[FEATURE_COLUMNS]
 ```
 
-`build_target(df)` returns `actual_eta_minutes`. The **actual** prep, assignment, waiting, travel and ETA outcomes must not be included among prediction-time features: those values would not be available when an ETA is requested. Shared feature construction reduces **training–serving skew**, because `train.py` and `predict.py` call the same code.
+`FEATURE_COLUMNS` stores both **which features** to use and **their order**. `build_target(df)` returns the true simulated ETA used during training.
 
-## 6. Training and model choice (`src/models/train.py`)
+Training and prediction call this same feature-building code so they don't calculate inputs differently. Engineers call this avoiding **training–serving skew**.
 
-Read `main()` **from top to bottom**, not every imported library first:
+## 7. How training works
 
-1. Read the generated Parquet data and validate it.
-2. Load the simulation configuration and sort by `order_timestamp`.
-3. Split chronologically into **70% training, 15% validation, 15% held-out test**.
-4. Use `build_features()` and `build_target()` on each split.
-5. Build comparison baselines: historical median and a domain-inspired logistics heuristic.
-6. Fit `LinearRegression`, `RandomForestRegressor` and `XGBRegressor` on training rows.
-7. Choose the **ML candidate** with lowest *validation* MAE.
-8. Refit the chosen estimator on training **plus** validation (first 85%).
-9. Score held-out test data and compare against the baselines.
-10. Save `artifacts/eta_model.joblib` using `joblib.dump` and `artifacts/evaluation.json`.
+**File:** `src/models/train.py`
 
-`model.fit(X, y)` means **learn from labeled examples**. `model.predict(X)` means **estimate targets for examples**. MAE is the mean absolute error in minutes. The domain heuristic is an especially useful baseline because it is already tailored to delivery mechanics.
+Read the `main()` function from top to bottom before trying to understand every imported package.
 
-**Historical result:** XGBoost achieved around **2.725 minutes test MAE**, compared with **2.825 minutes** for the heuristic. This is a modest benefit **on synthetic data**, not validated improvement on commercial deliveries.
+1. Load the synthetic orders saved as Parquet and validate them.
+2. Read settings and sort orders by timestamp.
+3. Split into **70% earlier orders for training**, **15% for model selection**, and **15% later orders for testing**.
+4. Build features (inputs) and targets (the delivery times we want to predict).
+5. Establish simple comparisons: the historical median and a delivery-based heuristic.
+6. Train `LinearRegression`, `RandomForestRegressor` and `XGBRegressor`.
+7. Pick the ML model with the lowest **validation mean absolute error**.
+8. Fit that model again using training plus validation (the first 85%).
+9. Test it on the untouched final 15% and compare it against the simple methods.
+10. Save the fitted model as `artifacts/eta_model.joblib` and metrics as `artifacts/evaluation.json`.
 
-The serialized joblib object contains the fitted estimator, its name, logical version, feature list and held-out evaluation metrics. These are generated locally or in CI rather than stored directly in Git.
+In scikit-learn-style code, `model.fit(X, y)` means **learn from examples and their known outcomes**. `model.predict(X)` means **make estimates for new examples**. Mean absolute error (MAE) measures the average number of minutes by which predictions miss the true delivery time.
 
-## 7. Offline stress tests, quality checks and lineage
+The recorded XGBoost result was approximately **2.725 minutes test MAE** versus **2.825 minutes** for the delivery-based heuristic. That's a small improvement, and only on synthetic data.
 
-These components have different jobs; don't confuse them.
+The saved `joblib` object includes the fitted model, model name, logical version, feature names and evaluation metrics. These generated files are created locally or during automated builds; they are not committed to Git.
 
-**`src/monitoring/scenarios.py`:** `run_monitoring()` compares an independent simulated reference against **five scenarios**: normal conditions, courier shortage, traffic disruption, hidden restaurant preparation delay and combined disruption. `src/monitoring/drift.py` computes PSI and two-sample KS for distribution changes, plus MAE, RMSE, signed bias and P90 absolute error when synthetic labels are available. Results go into `artifacts/monitoring_report.json`.
+## 8. Testing unusual conditions, checking quality and tracking versions
 
-**Key limitation:** the monitoring dashboard displays a *saved offline report*. It is **not continuous real-world monitoring** or a streaming feedback loop. A preparation delay that affects actual outcome without changing the estimated-prep input can degrade accuracy even when input features look stable.
+These are three related but different steps.
 
-**`src/models/quality_gate.py`:** reads `configs/model_quality.json` and the model's test metrics. Its illustrative policy requires MAE ≤ 3, RMSE ≤ 4, P90 error ≤ 7, R² ≥ 0.8, and at least 1% MAE improvement over the domain heuristic. It also checks feature compatibility. Failure produces a nonzero exit code, blocking the workflow.
+**Disruption tests — `src/monitoring/scenarios.py`:** `run_monitoring()` creates an independent simulated reference and compares it with five scenarios: normal conditions, fewer couriers, heavy traffic, unexpected restaurant preparation delays and combined disruption. `src/monitoring/drift.py` calculates changes in feature distributions using **Population Stability Index (PSI)** and the **Kolmogorov–Smirnov (KS) test**. It also measures accuracy, large errors and whether the model tends to predict too high or too low when the simulated actual ETA is known. Results are saved to `artifacts/monitoring_report.json`.
 
-**`src/models/registry.py`:** `create_manifest()` checks the accepted model and report identities, hashes the model and relevant files using SHA-256, records the Git revision, dependencies and feature metadata, then writes `artifacts/model_manifest.json`. This is **lineage metadata**, not a hosted feature/model registry such as MLflow. Hashes establish artifact identity, but do not by themselves provide signed provenance.
+The monitoring dashboard **reads that saved offline report**. It does not continuously collect live production drift. Unexpected preparation delays can hurt predictions even if the estimated-preparation input looks unchanged.
 
-## 8. The request path: FastAPI → validated data → model → response
+**Model checks — `src/models/quality_gate.py`:** the file reads `configs/model_quality.json` and the saved test results. It stops the build if requirements aren't met: MAE at most 3, RMSE at most 4, 90th-percentile absolute error at most 7, R² at least 0.8, and at least 1% improvement over the heuristic. It also confirms feature compatibility. These are example thresholds, not real business service commitments.
 
-The live server starts via:
+**Version details — `src/models/registry.py`:** `create_manifest()` writes a record of the accepted model, source commit, relevant file hashes, dependency information and feature names to `artifacts/model_manifest.json`. These details help explain **which model was created from which code and files**. This is a local metadata file, not a hosted model registry such as MLflow. A checksum identifies file contents but does not prove who created them.
+
+## 9. How an HTTP request gets a prediction
+
+Start the server with:
 
 ```bash
 python -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-**At process startup**, `src/api/main.py` uses FastAPI's **lifespan** to create an `ETAPredictor` from `MODEL_PATH` and save it in `app.state.predictor`. The model is loaded **once per application process**, rather than read from disk on every request. If loading fails, the app logs it and `/ready` reports **503**.
-
-**On `POST /predict`:**
+At startup, FastAPI's **lifespan** code creates an `ETAPredictor` using the model path in `MODEL_PATH` and stores it in `app.state.predictor`. The model is loaded once per running application process, not from disk for every request. If loading fails, the error is logged and the readiness endpoint returns **503**.
 
 ```mermaid
 sequenceDiagram
   participant C as Client
   participant A as FastAPI
-  participant P as Pydantic schema
-  participant E as ETAPredictor
-  participant F as build_features
-  participant X as Fitted model
-  C->>A: POST /predict JSON
-  A->>P: Validate input fields and ranges
-  P-->>A: Validated data or HTTP 422
+  participant P as Pydantic validation
+  participant E as ETA predictor
+  participant F as Feature builder
+  participant X as Saved model
+  C->>A: POST /predict with JSON
+  A->>P: Check required fields and ranges
+  P-->>A: Valid input or HTTP 422
   A->>E: predict(payload.model_dump())
-  E->>F: Convert to one-row DataFrame and build nine features
-  F-->>E: Ordered feature columns
+  E->>F: Build nine features from one input row
+  F-->>E: Features in expected order
   E->>X: model.predict(features)
-  X-->>E: Numeric ETA
-  E-->>A: Finite, nonnegative rounded ETA
-  A-->>C: PredictionResponse JSON
+  X-->>E: Predicted ETA
+  E-->>A: Checked, rounded ETA
+  A-->>C: JSON response
 ```
 
-**Actual relevant files:**
+The main files are:
 
-- `src/api/schemas.py`: `PredictionRequest` uses **Pydantic** field bounds and forbids unexpected fields. A zero courier count, invalid time or missing input produces HTTP **422**.
-- `src/api/main.py`: the `/predict` endpoint obtains the loaded predictor, adds a request ID, tracks latency and wraps unexpected inference failures as HTTP **500**; an unavailable model returns **503**.
-- `src/models/predict.py`: `ETAPredictor.__init__()` uses `joblib.load`, checks that saved feature order matches `FEATURE_COLUMNS`, and exposes model metadata. `.predict()` builds a one-row DataFrame, calls the shared feature builder, invokes the fitted estimator, rejects non-finite values and rounds/clamps the result.
+- **`src/api/schemas.py`:** Pydantic defines what a valid prediction request looks like. Missing or invalid values, including a courier count of zero, produce an HTTP **422** response.
+- **`src/api/main.py`:** the `/predict` route gets the loaded predictor, records request details and response timing, and returns the result. Unexpected inference failures return **500**; a missing or unloaded model returns **503**.
+- **`src/models/predict.py`:** `ETAPredictor` loads the saved model with `joblib.load`, checks that its feature list matches `FEATURE_COLUMNS`, converts request data into a one-row DataFrame, builds features, calls the model, checks for invalid numbers and rounds/clamps the answer.
 
-**Health is not readiness or accuracy:** `/health` means the process responds; `/ready` means a model was successfully loaded; neither proves model quality.
+A quick distinction that helps debugging:
 
-Try the endpoint after completing the README quick start:
+- `/health` answers: **Is the process responding?**
+- `/ready` answers: **Did the model load so requests can be served?**
+- Model evaluation answers: **How close are predictions to known outcomes?**
+
+A healthy process is not proof of an accurate model.
+
+Try a request after completing the README setup:
 
 ```bash
 curl -fsS http://127.0.0.1:8000/predict \
@@ -206,72 +227,75 @@ curl -fsS http://127.0.0.1:8000/predict \
   -d '{"hour_of_day":18,"day_of_week":4,"order_demand":140,"available_couriers":55,"traffic_index":1.25,"estimated_prep_minutes":15,"estimated_collect_distance_km":2.5,"delivery_distance_km":4.5}'
 ```
 
-The historical local model returned around **35.3 minutes** for these values. Regeneration or dependency changes may alter the number.
+The historical local result was about **35.3 minutes**. Retraining can change the output.
 
-## 9. Frontend, middleware and operational signals
+## 10. Web pages, request checks and application metrics
 
-`src/api/main.py` mounts the static content under `/static` and serves `/dashboard`, `/monitoring` and `/learn` from HTML files in `src/api/static/`. `/monitoring` visualizes an existing offline report; `/learn` is an interactive **educational** guide with browser-driven graphics, not a second trained predictor.
+`src/api/main.py` serves HTML, CSS and JavaScript from `src/api/static/` at `/dashboard`, `/monitoring` and `/learn`.
 
-Other routes and concerns are deliberately separated:
+The learning page explains the model using interactive graphics. It is **not another separately trained predictor**. The monitoring page displays the saved offline scenario report.
 
-- `src/api/model_monitoring.py` exposes the saved report at `/model/monitoring`.
-- `src/api/model_registry.py` exposes the saved manifest at `/model/manifest`.
-- `src/api/security.py` attaches security headers, checks prediction-body size and can apply **process-local** rate limiting; that is not distributed authentication/abuse protection.
-- `src/api/observability.py` counts HTTP requests and records latency/inference Prometheus metrics. `/metrics` is configurable and is not public by default.
+Other files have narrower responsibilities:
 
-**Operational telemetry ≠ prediction performance.** HTTP p95 latency and error rate explain service behavior. MAE/bias explain model accuracy *only when labels are available*.
+- `src/api/model_monitoring.py`: returns the saved report at `/model/monitoring`.
+- `src/api/model_registry.py`: returns the model manifest at `/model/manifest`.
+- `src/api/security.py`: adds basic security headers, checks prediction request body sizes and can limit requests **per application instance**. This is not distributed authentication or protection against all abuse.
+- `src/api/observability.py`: records request counts, errors and response times for Prometheus. The `/metrics` endpoint is configurable and not public by default.
 
-## 10. Which dependencies matter, and why?
+**Application performance and model accuracy are different things.** API p95 latency and HTTP errors tell us about the service. MAE and prediction bias tell us about model quality when actual outcomes are known.
 
-| Library/tool | Used in | Why |
-| --- | --- | --- |
-| NumPy | Synthetic generation, scoring, drift | Seeded randomness and array math |
-| pandas | Simulation, tabular features, training, inference | DataFrames, timestamps, sorting, Parquet I/O |
-| PyYAML | `load_config` | Configuration outside Python source |
-| PyArrow / Parquet | Raw dataset | Columnar persisted table, no database needed |
-| scikit-learn | Linear regression, random forest, evaluation | Common `.fit()` / `.predict()` estimator interface |
-| XGBoost; xgboost-cpu | Training; CPU inference image | Gradient-boosted trees suited to numeric/tabular predictors |
-| joblib | Artifact serialization/load | Save and restore trusted fitted estimator; **never load untrusted joblib** |
-| FastAPI / Pydantic | HTTP service / schemas | Endpoint routing, type validation, generated API docs |
-| Uvicorn | Server and Docker `CMD` | Run FastAPI as an ASGI application |
-| SciPy | Drift tests | Two-sample KS statistics |
-| prometheus-client | HTTP monitoring | Counters, gauges, histograms |
-| pytest / httpx | Tests / smoke tests | Automated checks and HTTP requests |
-| Docker | Container image | Package model and application dependencies reproducibly |
-| GitHub Actions | CI/CD | Automate rebuilds, tests, candidate deployment and verification |
+## 11. Why these Python packages and tools?
 
-There are **two dependency sets**: `requirements.txt` for development/training/testing and `requirements-serving.txt` for the leaner runtime. The project does **not** use Poetry for package management. Tools such as Airflow, Kubeflow, MLflow, JFrog, AWS EKS, DynamoDB, Kafka and Iceberg are not implemented here; conceptual knowledge of these should not be mistaken for repository usage.
+| Package or tool | Where it's used | Why it's there |
+|---|---|---|
+| NumPy | Data simulation, scoring and monitoring | Generate repeatable random values and perform numerical calculations. |
+| pandas | Simulation, training, features and inference | Work with tabular data and timestamps. |
+| PyYAML | Simulation settings | Read configuration files rather than hard-code values. |
+| PyArrow and Parquet | Stored dataset | Save and load a compact column-based table without setting up a database. |
+| scikit-learn | Models and evaluation | Use a familiar `.fit()` and `.predict()` interface for model comparisons. |
+| XGBoost / `xgboost-cpu` | Training and serving | Train a gradient-boosted tree model for structured numeric data; use CPU-focused dependencies in the serving image. |
+| joblib | Model artifact | Save and reload the trained estimator. Only load trusted artifacts. |
+| FastAPI | Web service | Define request routes and generate API documentation. |
+| Pydantic | Request validation | Reject missing, unexpected or invalid prediction inputs. |
+| Uvicorn | API startup | Run the FastAPI application. |
+| SciPy | Distribution-change analysis | Calculate the two-sample KS statistic. |
+| `prometheus-client` | Local application metrics | Record counters and response-time measurements. |
+| pytest and httpx | Tests and HTTP checks | Check functions, endpoints and expected behavior. |
+| Docker | Application packaging | Run the API with the model and its required dependencies. |
+| GitHub Actions | Automated test and deployment workflows | Repeat checks and release steps after code changes. |
 
-## 11. Docker, CI and deployment: what happens after the code works?
+There are **two sets of packages**: `requirements.txt` for development, training and testing, and `requirements-serving.txt` for the smaller prediction-serving environment. This repository does **not** use Poetry. Airflow, Kubeflow, MLflow, JFrog Artifactory, AWS EKS, DynamoDB, Kafka and Iceberg are also **not implemented here**; they may be useful technologies to learn, but they should not be described as DeliveryIQ components.
 
-**`Dockerfile`:** starts from `python:3.12-slim`, installs runtime-only requirements, copies source and **previously generated** artifacts, creates a non-root user, configures `/ready` health checks and runs Uvicorn. If required artifacts haven't been generated, Docker `COPY artifacts/...` fails. It does **not** run model training when a container starts.
+## 12. Docker, automated testing and cloud deployment
 
-**`.github/workflows/ci.yml`:** a clean GitHub runner installs dependencies, generates/validates data, trains/evaluates, builds monitoring/quality/lineage outputs, runs tests, builds/starts a Docker image and performs HTTP smoke checks. This shows that a checkout can build from source without storing model binaries in Git. It is a reproducibility check, not proof of correct behavior in every local environment.
+**Dockerfile:** starts with `python:3.12-slim`, installs serving dependencies, copies the source and **already-generated** model/report files, runs the service as a non-root user and starts Uvicorn. It defines a readiness-related health check. Docker does **not** retrain the model when the container starts. If the required generated artifacts are missing, the Docker `COPY` step fails.
 
-**`.github/workflows/deploy.yml`:** manually triggered CD repeats the build and checks, authenticates to GCP using Workload Identity Federation, pushes to Artifact Registry, deploys a **no-traffic Cloud Run candidate**, smoke-tests it, promotes it, verifies production and attempts rollback on a specified post-promotion failure. This workflow assumes cloud IAM, registry, service and GitHub variables have already been configured; it is **not a one-command deployment to someone else's GCP account**.
+**`.github/workflows/ci.yml`:** on a clean GitHub runner, it installs the packages, generates and validates the data, trains the model, runs monitoring and model checks, records model details, executes tests, builds and starts the Docker image and checks HTTP endpoints. This tests whether the project can be rebuilt from a checkout without storing the generated model in Git.
 
-Local Kind/Helm/Prometheus/Grafana assets under `infrastructure/` are for Kubernetes experiments. **The public demo is hosted by Cloud Run, not by a laptop or a live Kind cluster.**
+**`.github/workflows/deploy.yml`:** a separately triggered release runs the checks again, authenticates to Google Cloud, pushes the image to Artifact Registry and deploys a **Cloud Run version with no initial user traffic**. It tests the new version, shifts traffic to it and then verifies the live service. On a specified post-release failure, it attempts to restore the earlier traffic setting. Cloud permissions, repository variables and services must already be configured.
 
-## 12. How to navigate and modify this codebase
+**Local Kubernetes:** the Kind, Helm, Prometheus and Grafana files under `infrastructure/` are learning and load-testing tools. The live public site runs on **Google Cloud Run**, not on a laptop or a Kind cluster.
+
+## 13. How I'd navigate a problem in this repository
 
 Use **MAP → TRACE → TEST → CHANGE**:
 
-1. **Map**: read `README.md`, locate scripts, tests, requirements and process entry points.
-2. **Trace**: identify the smallest path from a symptom to the responsible function.
-3. **Test**: reproduce the failure and define the expected behavior, including edge cases.
-4. **Change**: make the smallest safe change, run a focused test, then broader regression checks.
+1. **Map:** skim the README, entry points, tests and dependencies.
+2. **Trace:** find the shortest path from the reported problem to the code responsible for it.
+3. **Test:** reproduce the behavior and check what should happen, including edge cases.
+4. **Change:** make the smallest safe fix, run a relevant test, then run broader tests.
 
-| Symptom / requested change | First places to inspect | Why |
-| --- | --- | --- |
-| `/predict` returns 422 | `src/api/schemas.py`, `tests/test_api.py` | Input contract rejects invalid fields or ranges |
-| ETA differs after a feature change | `src/features/engineering.py` → `src/models/train.py` → `src/models/predict.py` | Training and model feature contract must agree |
-| `/ready` returns 503 | `Dockerfile`, `src/api/main.py:lifespan`, `src/models/predict.py:__init__` | Model file missing, loading failure or incompatible runtime |
-| Docker cannot copy a model | README offline commands, `.gitignore`, `Dockerfile` | Generated artifacts are intentionally not committed |
-| Unexpected drift report | `src/monitoring/scenarios.py`, `src/monitoring/drift.py` | Report is offline and uses explicit synthetic scenarios |
-| Request gets 429 or 413 | `src/api/security.py` | Rate limit or body-size constraint |
-| Deployed changes do not appear | CI/CD workflow, active Cloud Run revision, `scripts/smoke_test.py` | Deployment is separate from pushing code |
+| Problem | Start here | Why |
+|---|---|---|
+| `/predict` returns 422 | `src/api/schemas.py`, `tests/test_api.py` | The request was rejected before prediction. |
+| Predictions change after a feature update | `src/features/engineering.py`, `src/models/train.py`, `src/models/predict.py` | Training and serving must expect the same inputs. |
+| `/ready` returns 503 | `Dockerfile`, API lifespan code, `ETAPredictor.__init__` | The model may be missing, incompatible or unable to load. |
+| Docker can't find the model | README setup, `.gitignore`, `Dockerfile` | The generated model is deliberately not stored in Git. |
+| Monitoring results look unusual | `src/monitoring/scenarios.py`, `src/monitoring/drift.py` | The page shows deliberately generated offline scenarios. |
+| Requests return 429 or 413 | `src/api/security.py` | Request rate or request body size is being limited. |
+| A new feature isn't visible online | GitHub workflows, active Cloud Run version, `scripts/smoke_test.py` | Pushing code and deploying a new live version are separate steps. |
 
-Helpful VS Code actions: **Go to Definition**, **Find All References**, repository-wide search and terminal tests. Example searches:
+Useful VS Code features are **Go to Definition**, **Find All References**, and repository-wide search. From the terminal:
 
 ```bash
 rg 'if __name__ == "__main__"|app = FastAPI|@app\.(get|post)' src
@@ -279,20 +303,16 @@ rg 'build_features|joblib.load|model.predict' src
 python -m pytest tests/ -q
 ```
 
-### Why all these modules instead of one script?
+## 14. What I would be careful not to overclaim
 
-The system has **different change frequencies and operational constraints**: a data generator may be extended, a model retrained, an API schema tightened or a deployment rolled back without rewriting every other layer. Explicit module boundaries make these changes more understandable and testable. The design remains deliberately small: it is one Python repository, not a large collection of unnecessary microservices.
+- Accuracy on synthetic data is not a promise of accuracy on real orders or in different cities.
+- The same held-out test period can become less informative if it is used repeatedly to guide changes.
+- The monitoring page does not collect continuously updated production data.
+- The manifest describes files and versions; it is not a full remote model registry or a signed security record.
+- Basic request limiting does not replace a security review or system-wide abuse protection.
+- Historical local Docker and Kubernetes results do not measure the live Cloud Run service's capacity.
+- Deploying to a new Google Cloud account requires cloud configuration and permissions.
 
-## 13. Honest limitations and next steps
+For operations, see [RUNBOOK.md](RUNBOOK.md). For actual measured results and limitations, see [BENCHMARKS.md](BENCHMARKS.md).
 
-- Synthetic accuracy is **not** evidence of real ETA accuracy on new cities, weather conditions or markets.
-- The fixed synthetic chronological test split can be overused when iterating; it is not an independent external evaluation.
-- Monitoring scenarios are offline, not continuously populated from real events and labels.
-- The lineage manifest is useful metadata, not a full remote model registry or signed supply-chain attestation.
-- Process-local rate limiting and basic security middleware do not replace distributed protection or a security audit.
-- Historical Docker/Kind performance measurements do not establish production Cloud Run throughput.
-- The GitHub Actions CD workflow requires an existing, correctly configured cloud project.
-
-For operating instructions, see [RUNBOOK.md](RUNBOOK.md); for measured historical results, see [BENCHMARKS.md](BENCHMARKS.md); for limitations and acceptance thresholds, see [MODEL_CARD.md](MODEL_CARD.md).
-
-**Suggested learning exercise:** trace one `/predict` call from Pydantic validation through the feature builder to the fitted estimator and its JSON response. Then explain what needs to change—and be retrained—if a new model feature is introduced.
+**A useful exercise:** Follow one `/predict` request from the API schema through the feature builder and saved model to the JSON response. Then explain what would need to change—and what would need to be retrained—if you added a new model input.
